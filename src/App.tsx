@@ -206,7 +206,7 @@ export default function App() {
   const [micConnected, setMicConnected] = useState(false);
 
   // MP4 Video Export state
-  const [videoTitle, setVideoTitle] = useState('SelahFlow Worship');
+  const [videoTitle, setVideoTitle] = useState('Elroi Music');
   const [videoSubtitle, setVideoSubtitle] = useState(
     'Live Instrumental & Worship'
   );
@@ -836,7 +836,7 @@ export default function App() {
       const titleToUse =
         videoTitle.trim() ||
         mp3FileName?.replace(/\.[^/.]+$/, '') ||
-        'SelahFlow Worship';
+        'Elroi Music';
       form.append('title', titleToUse);
       form.append('subtitle', videoSubtitle.trim() || 'Live Instrumental Worship');
       form.append('theme', videoTheme);
@@ -901,7 +901,7 @@ export default function App() {
             <Sparkles size={22} />
           </div>
           <div>
-            <h1>SelahFlow Worship</h1>
+            <h1>Elroi Music</h1>
             <p>
               AI Instrumental Karaoke (Vocals Removed • Control Every
               Instrument)
@@ -1907,7 +1907,7 @@ export default function App() {
                 />
                 <a
                   href={recordedUrl}
-                  download={`selahflow-live-${Date.now()}.webm`}
+                  download={`elroi-music-live-${Date.now()}.webm`}
                   className="btn"
                   style={{ textDecoration: 'none', padding: '8px 12px' }}
                 >

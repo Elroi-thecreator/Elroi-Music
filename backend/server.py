@@ -28,7 +28,7 @@ VENV_DEMUCS = BASE_DIR / ".venv" / "bin" / "demucs"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 STEMS_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="SelahFlow AI Stem Separator")
+app = FastAPI(title="Elroi Music AI Stem Separator")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -505,7 +505,7 @@ def sanitize_drawtext(text: str) -> str:
 
 @app.post("/export-mp4")
 async def export_mp4(
-    title: str = Form("SelahFlow Worship"),
+    title: str = Form("Elroi Music"),
     subtitle: str = Form("Live Instrumental Worship"),
     theme: str = Form("sanctuary-gold"),
     job_id: str = Form(""),
@@ -574,7 +574,7 @@ async def export_mp4(
         raise HTTPException(status_code=400, detail="Provide an audio file or a completed job_id")
 
     c0, c1, c2, wave_col = VIDEO_THEMES.get(theme, VIDEO_THEMES["sanctuary-gold"])
-    safe_title = sanitize_drawtext(title) or "SelahFlow Worship"
+    safe_title = sanitize_drawtext(title) or "Elroi Music"
     safe_sub = sanitize_drawtext(subtitle) or "Live Instrumental Worship"
 
     filter_complex = (
