@@ -1,0 +1,17 @@
+id: PROD-001
+system_name: "SelahFlow Worship"
+type: product
+title: "Christian Worship Live Accompaniment & Broadcast Flow"
+domain: product
+status: approved
+version: "2.6"
+rule: "Provide AI Instrumental Karaoke as the primary workflow (upload multiple MP3/MPEG songs into a non-blocking FIFO separation queue with live progress/ETA/countdown, select and play any completed song immediately, toggle and control volume of each real instrument, auto-recommend and optionally synthesize a lead instrument—Violin, Flute, Saxophone, Cello, or Grand Piano—to replace the voice, adjust pitch-preserved tempo, download full mixed instrumental MP3 or individual stems, upload and play instrumental MP3s directly, record live singing, and export any instrumental or live recording as a 720p HD MP4 video) alongside the 15s Sing Creator."
+do:
+  - "Offer 14 professional keyboard arranger styles (including 6/8 Worship Sway, Cinematic Stadium, Acoustic Campfire, Afro-Gospel Praise, Cathedral Choir & Organ, Ambient Lo-Fi Devotion) and song sections (Intro, Verse, Chorus, Bridge)."
+  - "Allow toggling multiple keyboard and background layers simultaneously (Grand Piano, Electric Piano, Warm Organ, Keys Arpeggio, Crystal Bell/Celesta, Acoustic Guitar, Shimmer Pad, Soft Strings, Angelic Choir, Brass Swell, Warm Bass, Worship Drums) with master limiter protection."
+  - "Allow saving generated worship music configurations to localStorage and replaying them with one click while singing live."
+dont:
+  - "Do not require piano/keyboard knowledge or complex DAW controls."
+reason: "Singers and worship leaders without instruments need simple, reliable controls during live ministry, recording, and streaming."
+related_items:
+  - ARCH-001

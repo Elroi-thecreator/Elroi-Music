@@ -1,0 +1,18 @@
+id: ARCH-001
+system_name: "SelahFlow Worship"
+type: architecture
+title: "AI 6-Stem Instrumental Separation & Synchronized Multi-Stem Mixer"
+domain: architecture
+status: approved
+version: "2.0"
+rule: "Use a FastAPI + Demucs (htdemucs_6s) backend at /music/api/ to separate uploaded MP3s into 6 real stems, caching results by SHA-256 hash and streaming only the 5 instrumental stems (piano, guitar, other, bass, drums) to a synchronized Web Audio StemPlayer with per-instrument On/Off, 0-150% volume control, and pitch-preserved tempo."
+do:
+  - "Exclude the separated vocals stem from instrumental karaoke playback so singing vocals are 100% removed."
+  - "Keep all 5 instrumental HTMLAudioElement stems synchronized within 40ms across play, pause, seek, loop, and tempo changes."
+  - "Cache separated stems by SHA-256 content hash for instant replay."
+dont:
+  - "Do not serve or play the vocals stem in Instrumental Karaoke mode."
+  - "Do not route dry mic input directly to AudioContext.destination."
+reason: "AI 6-stem separation delivers genuine song-accurate instrumental karaoke with independent control over every real instrument."
+related_items:
+  - PROD-001

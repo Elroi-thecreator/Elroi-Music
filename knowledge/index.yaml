@@ -1,0 +1,11 @@
+version: "1.0"
+system_name: "SelahFlow Worship"
+last_updated: "2026-12-03"
+knowledge_units_count: 2
+domains:
+  - id: architecture
+    name: "Architecture"
+    catalog: "knowledge/ARCH-001-audio-pipeline.yaml"
+  - id: product
+    name: "Product"
+    catalog: "knowledge/PROD-001-worship-flow.yaml"

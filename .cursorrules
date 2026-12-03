@@ -1,0 +1,1 @@
+Always inspect knowledge/index.yaml first, ground all changes in approved standards, and synchronize knowledge/ + run `akbo validate .` after edits.
