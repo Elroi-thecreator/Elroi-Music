@@ -1117,6 +1117,63 @@ export default function App() {
                 </button>
               </div>
 
+              {/* Quick Master Volume (- / Slider / +) */}
+              <div className="meter-wrap" style={{ marginTop: 10 }}>
+                <div className="slider-label">
+                  <span>
+                    <Volume2
+                      size={14}
+                      style={{ marginRight: 5, verticalAlign: -2 }}
+                    />
+                    Master Volume
+                  </span>
+                  <strong>{Math.round(musicVolume * 100)}%</strong>
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    marginTop: 4,
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="pill"
+                    style={{ padding: '4px 10px' }}
+                    onClick={() =>
+                      setMusicVolume((v) =>
+                        Math.max(0, Number((v - 0.1).toFixed(2)))
+                      )
+                    }
+                    title="Decrease master volume"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1.5}
+                    step={0.02}
+                    value={musicVolume}
+                    onChange={(e) => setMusicVolume(Number(e.target.value))}
+                  />
+                  <button
+                    type="button"
+                    className="pill"
+                    style={{ padding: '4px 10px' }}
+                    onClick={() =>
+                      setMusicVolume((v) =>
+                        Math.min(1.5, Number((v + 0.1).toFixed(2)))
+                      )
+                    }
+                    title="Increase master volume"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
               <div className="meter-wrap">
                 <div className="slider-label">
                   <span>
@@ -1954,8 +2011,8 @@ export default function App() {
               <input
                 type="range"
                 min={0}
-                max={1.2}
-                step={0.01}
+                max={1.5}
+                step={0.02}
                 value={musicVolume}
                 onChange={(e) => setMusicVolume(Number(e.target.value))}
               />

@@ -478,7 +478,7 @@ export class StemPlayer {
   }
 
   public setMasterVolume(vol: number): void {
-    this.masterVolume = Math.max(0, Math.min(1.2, vol));
+    this.masterVolume = Math.max(0, Math.min(1.5, vol));
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(
         this.masterVolume,
