@@ -35,6 +35,7 @@ import {
   analyzeMp3Structure,
 } from './audio/mp3StructureAnalyzer';
 import {
+  BaseAudioStemId,
   REAL_STEM_META,
   RealStemId,
   StemPlayerStatus,
@@ -116,18 +117,28 @@ export default function App() {
   );
   const [stemEnabled, setStemEnabled] = useState<Record<RealStemId, boolean>>({
     piano: true,
-    guitar: true,
-    other: true,
+    guitar_rhythm: true,
+    guitar_lead: true,
+    other_pad: true,
+    other_strings: true,
+    other_synth: true,
     bass: true,
-    drums: true,
+    drums_kick: true,
+    drums_snare: true,
+    drums_cymbals: true,
     lead_melody: false,
   });
   const [stemVolumes, setStemVolumes] = useState<Record<RealStemId, number>>({
     piano: 1.0,
-    guitar: 1.0,
-    other: 1.0,
+    guitar_rhythm: 1.0,
+    guitar_lead: 1.0,
+    other_pad: 1.0,
+    other_strings: 1.0,
+    other_synth: 1.0,
     bass: 1.0,
-    drums: 1.0,
+    drums_kick: 1.0,
+    drums_snare: 1.0,
+    drums_cymbals: 1.0,
     lead_melody: 1.15,
   });
   const [selectedLeadInst, setSelectedLeadInst] =
@@ -418,7 +429,7 @@ export default function App() {
     setIsSingleInstrumental(false);
     setCurrentJobId(jobId);
     if (filename) setMp3FileName(filename);
-    const stemUrls: Partial<Record<RealStemId, string>> = {
+    const stemUrls: Partial<Record<BaseAudioStemId, string>> = {
       piano: `/music/api/stems/${jobId}/piano.mp3`,
       guitar: `/music/api/stems/${jobId}/guitar.mp3`,
       other: `/music/api/stems/${jobId}/other.mp3`,
@@ -503,17 +514,29 @@ export default function App() {
     }
   };
 
+  const getBaseStemMixWeights = () => {
+    const avg = (ids: RealStemId[]) => {
+      const vals = ids.map((id) => (stemEnabled[id] ? stemVolumes[id] : 0));
+      return Number(
+        (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2)
+      );
+    };
+    return {
+      piano: stemEnabled.piano ? stemVolumes.piano : 0,
+      guitar: avg(['guitar_rhythm', 'guitar_lead']),
+      other: avg(['other_pad', 'other_strings', 'other_synth']),
+      bass: stemEnabled.bass ? stemVolumes.bass : 0,
+      drums: avg(['drums_kick', 'drums_snare', 'drums_cymbals']),
+    };
+  };
+
   const getDownloadMixUrl = (jobId: string) => {
-    const p = stemEnabled.piano ? stemVolumes.piano : 0;
-    const g = stemEnabled.guitar ? stemVolumes.guitar : 0;
-    const o = stemEnabled.other ? stemVolumes.other : 0;
-    const b = stemEnabled.bass ? stemVolumes.bass : 0;
-    const d = stemEnabled.drums ? stemVolumes.drums : 0;
+    const w = getBaseStemMixWeights();
     const lv =
       hasLeadMelody && stemEnabled.lead_melody
         ? stemVolumes.lead_melody
         : 0;
-    return `/music/api/mix/${jobId}.mp3?piano=${p}&guitar=${g}&other=${o}&bass=${b}&drums=${d}&lead_instrument=${selectedLeadInst}&lead_volume=${lv}`;
+    return `/music/api/mix/${jobId}.mp3?piano=${w.piano}&guitar=${w.guitar}&other=${w.other}&bass=${w.bass}&drums=${w.drums}&lead_instrument=${selectedLeadInst}&lead_volume=${lv}`;
   };
 
   const handleUploadMp3 = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -842,12 +865,13 @@ export default function App() {
       form.append('theme', videoTheme);
 
       if (mode === 'stems' && currentJobId) {
+        const w = getBaseStemMixWeights();
         form.append('job_id', currentJobId);
-        form.append('piano', String(stemEnabled.piano ? stemVolumes.piano : 0));
-        form.append('guitar', String(stemEnabled.guitar ? stemVolumes.guitar : 0));
-        form.append('other', String(stemEnabled.other ? stemVolumes.other : 0));
-        form.append('bass', String(stemEnabled.bass ? stemVolumes.bass : 0));
-        form.append('drums', String(stemEnabled.drums ? stemVolumes.drums : 0));
+        form.append('piano', String(w.piano));
+        form.append('guitar', String(w.guitar));
+        form.append('other', String(w.other));
+        form.append('bass', String(w.bass));
+        form.append('drums', String(w.drums));
         form.append('lead_instrument', selectedLeadInst);
         form.append(
           'lead_volume',
@@ -1086,19 +1110,71 @@ export default function App() {
               </div>
             </div>
 
-            {/* Per-Instrument Real Stem Mixer */}
+            {/* Per-Instrument Real Stem Mixer (10 Real Instrument Sounds) */}
             <div>
-              <h2 className="section-title">
-                <Sliders
-                  size={14}
-                  style={{ marginRight: 6, verticalAlign: -2 }}
-                />
-                Control Each Real Instrument (Vocals Removed by AI)
-              </h2>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  marginBottom: 10,
+                }}
+              >
+                <h2 className="section-title" style={{ margin: 0 }}>
+                  <Sliders
+                    size={14}
+                    style={{ marginRight: 6, verticalAlign: -2 }}
+                  />
+                  Control Each Sound (10 Real Instruments • Vocals Removed)
+                </h2>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="pill"
+                    style={{ padding: '3px 8px', fontSize: '0.73rem' }}
+                    onClick={() => {
+                      const next = { ...stemEnabled };
+                      REAL_STEM_META.forEach((s) => {
+                        next[s.id] = true;
+                        stemPlayer.setStemEnabled(s.id, true);
+                      });
+                      setStemEnabled(next);
+                    }}
+                  >
+                    All On
+                  </button>
+                  <button
+                    type="button"
+                    className="pill"
+                    style={{ padding: '3px 8px', fontSize: '0.73rem' }}
+                    onClick={() => {
+                      const next = { ...stemEnabled };
+                      (['drums_kick', 'drums_snare', 'drums_cymbals'] as RealStemId[]).forEach(
+                        (id) => {
+                          next[id] = false;
+                          stemPlayer.setStemEnabled(id, false);
+                        }
+                      );
+                      setStemEnabled(next);
+                    }}
+                  >
+                    Drums Off
+                  </button>
+                </div>
+              </div>
               <div className="mixer-grid-2">
                 {REAL_STEM_META.map((stem) => {
                   const isOn = stemEnabled[stem.id];
                   const vol = stemVolumes[stem.id];
+                  const baseFile = stem.id.startsWith('guitar')
+                    ? 'guitar'
+                    : stem.id.startsWith('other')
+                      ? 'other'
+                      : stem.id.startsWith('drums')
+                        ? 'drums'
+                        : stem.id;
                   return (
                     <div
                       key={stem.id}
@@ -1118,11 +1194,11 @@ export default function App() {
                           <span className="inst-vol">
                             {isOn ? `${Math.round(vol * 100)}%` : 'OFF'}
                           </span>
-                          {currentJobId && sepStatus === 'done' && (
+                          {currentJobId && (
                             <a
-                              href={`/music/api/stems/${currentJobId}/${stem.id}.mp3`}
-                              download={`${stem.id}.mp3`}
-                              title={`Download ${stem.label} (.mp3)`}
+                              href={`/music/api/stems/${currentJobId}/${baseFile}.mp3`}
+                              download={`${baseFile}.mp3`}
+                              title={`Download ${baseFile}.mp3`}
                               style={{ color: 'var(--muted)', display: 'inline-flex' }}
                             >
                               <Download size={13} />

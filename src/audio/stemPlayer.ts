@@ -1,17 +1,39 @@
 export type RealStemId =
   | 'piano'
+  | 'guitar_rhythm'
+  | 'guitar_lead'
+  | 'other_pad'
+  | 'other_strings'
+  | 'other_synth'
+  | 'bass'
+  | 'drums_kick'
+  | 'drums_snare'
+  | 'drums_cymbals'
+  | 'lead_melody';
+
+export type BaseAudioStemId =
+  | 'piano'
   | 'guitar'
   | 'other'
   | 'bass'
   | 'drums'
   | 'lead_melody';
 
-export const REAL_STEM_META: { id: RealStemId; label: string }[] = [
-  { id: 'piano', label: 'Piano & Keys' },
-  { id: 'guitar', label: 'Guitar' },
-  { id: 'other', label: 'Strings, Pads & Synth' },
-  { id: 'bass', label: 'Bass' },
-  { id: 'drums', label: 'Drums' },
+export const REAL_STEM_META: {
+  id: RealStemId;
+  label: string;
+  group: 'Keys & Guitars' | 'Strings & Synth' | 'Bass & Drums';
+}[] = [
+  { id: 'piano', label: 'Piano & Keys', group: 'Keys & Guitars' },
+  { id: 'guitar_rhythm', label: 'Rhythm / Acoustic Guitar', group: 'Keys & Guitars' },
+  { id: 'guitar_lead', label: 'Lead / Electric Guitar', group: 'Keys & Guitars' },
+  { id: 'other_pad', label: 'Warm Pads & Low Strings', group: 'Strings & Synth' },
+  { id: 'other_strings', label: 'Orchestral Strings & Brass', group: 'Strings & Synth' },
+  { id: 'other_synth', label: 'Synth Shimmer & Bells', group: 'Strings & Synth' },
+  { id: 'bass', label: 'Bass Guitar', group: 'Bass & Drums' },
+  { id: 'drums_kick', label: 'Kick Drum', group: 'Bass & Drums' },
+  { id: 'drums_snare', label: 'Snare & Toms', group: 'Bass & Drums' },
+  { id: 'drums_cymbals', label: 'Hi-Hats & Cymbals', group: 'Bass & Drums' },
 ];
 
 export interface StemPlayerStatus {
@@ -34,24 +56,36 @@ export class StemPlayer {
   private micSource: MediaStreamAudioSourceNode | null = null;
   private micGain: GainNode | null = null;
 
-  private elements: Partial<Record<RealStemId, HTMLAudioElement>> = {};
+  private elements: Partial<Record<BaseAudioStemId, HTMLAudioElement>> = {};
   private singleElement: HTMLAudioElement | null = null;
   private singleObjectUrl: string | null = null;
   private gains: Partial<Record<RealStemId, GainNode>> = {};
+
   private enabled: Record<RealStemId, boolean> = {
     piano: true,
-    guitar: true,
-    other: true,
+    guitar_rhythm: true,
+    guitar_lead: true,
+    other_pad: true,
+    other_strings: true,
+    other_synth: true,
     bass: true,
-    drums: true,
+    drums_kick: true,
+    drums_snare: true,
+    drums_cymbals: true,
     lead_melody: false,
   };
+
   private volumes: Record<RealStemId, number> = {
     piano: 1.0,
-    guitar: 1.0,
-    other: 1.0,
+    guitar_rhythm: 1.0,
+    guitar_lead: 1.0,
+    other_pad: 1.0,
+    other_strings: 1.0,
+    other_synth: 1.0,
     bass: 1.0,
-    drums: 1.0,
+    drums_kick: 1.0,
+    drums_snare: 1.0,
+    drums_cymbals: 1.0,
     lead_melody: 1.15,
   };
 
@@ -102,7 +136,8 @@ export class StemPlayer {
   }
 
   public getStatus(): StemPlayerStatus {
-    const lead = this.singleElement ?? this.elements.drums ?? this.elements.piano;
+    const lead =
+      this.singleElement ?? this.elements.drums ?? this.elements.piano;
     return {
       hasStems: this.hasStems,
       isPlaying: Boolean(lead && !lead.paused),
@@ -134,7 +169,9 @@ export class StemPlayer {
     this.singleObjectUrl = URL.createObjectURL(file);
 
     await new Promise<void>((resolve, reject) => {
-      if (!this.ctx || !this.masterGain || !this.singleObjectUrl) return resolve();
+      if (!this.ctx || !this.masterGain || !this.singleObjectUrl) {
+        return resolve();
+      }
       const el = new Audio();
       el.crossOrigin = 'anonymous';
       el.preload = 'auto';
@@ -174,8 +211,90 @@ export class StemPlayer {
     this.emitStatus();
   }
 
+  private wireSubBands(
+    baseId: BaseAudioStemId,
+    src: MediaElementAudioSourceNode
+  ): void {
+    if (!this.ctx || !this.masterGain) return;
+
+    const addDirect = (id: RealStemId) => {
+      if (!this.ctx || !this.masterGain) return;
+      const g = this.ctx.createGain();
+      g.gain.value = this.enabled[id] ? this.volumes[id] : 0;
+      src.connect(g);
+      g.connect(this.masterGain);
+      this.gains[id] = g;
+    };
+
+    const addLow = (id: RealStemId, cutoffHz: number) => {
+      if (!this.ctx || !this.masterGain) return;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = cutoffHz;
+      f.Q.value = 0.707;
+      const g = this.ctx.createGain();
+      g.gain.value = this.enabled[id] ? this.volumes[id] : 0;
+      src.connect(f);
+      f.connect(g);
+      g.connect(this.masterGain);
+      this.gains[id] = g;
+    };
+
+    const addBand = (id: RealStemId, lowHz: number, highHz: number) => {
+      if (!this.ctx || !this.masterGain) return;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = lowHz;
+      hp.Q.value = 0.707;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = highHz;
+      lp.Q.value = 0.707;
+      const g = this.ctx.createGain();
+      g.gain.value = this.enabled[id] ? this.volumes[id] : 0;
+      src.connect(hp);
+      hp.connect(lp);
+      lp.connect(g);
+      g.connect(this.masterGain);
+      this.gains[id] = g;
+    };
+
+    const addHigh = (id: RealStemId, cutoffHz: number) => {
+      if (!this.ctx || !this.masterGain) return;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'highpass';
+      f.frequency.value = cutoffHz;
+      f.Q.value = 0.707;
+      const g = this.ctx.createGain();
+      g.gain.value = this.enabled[id] ? this.volumes[id] : 0;
+      src.connect(f);
+      f.connect(g);
+      g.connect(this.masterGain);
+      this.gains[id] = g;
+    };
+
+    if (baseId === 'piano') {
+      addDirect('piano');
+    } else if (baseId === 'bass') {
+      addDirect('bass');
+    } else if (baseId === 'lead_melody') {
+      addDirect('lead_melody');
+    } else if (baseId === 'guitar') {
+      addLow('guitar_rhythm', 1800);
+      addHigh('guitar_lead', 1800);
+    } else if (baseId === 'other') {
+      addLow('other_pad', 450);
+      addBand('other_strings', 450, 2800);
+      addHigh('other_synth', 2800);
+    } else if (baseId === 'drums') {
+      addLow('drums_kick', 120);
+      addBand('drums_snare', 120, 4000);
+      addHigh('drums_cymbals', 4000);
+    }
+  }
+
   public async loadStems(
-    stemUrls: Partial<Record<RealStemId, string>>
+    stemUrls: Partial<Record<BaseAudioStemId, string>>
   ): Promise<void> {
     this.ensureContext();
     this.stop();
@@ -190,7 +309,6 @@ export class StemPlayer {
       this.singleObjectUrl = null;
     }
 
-    // Clean up old audio elements
     Object.values(this.elements).forEach((el) => {
       if (el) {
         el.pause();
@@ -200,25 +318,20 @@ export class StemPlayer {
     this.elements = {};
     this.gains = {};
 
-    const loadPromises = (Object.keys(stemUrls) as RealStemId[]).map(
-      (stemId) =>
+    const loadPromises = (Object.keys(stemUrls) as BaseAudioStemId[]).map(
+      (baseId) =>
         new Promise<void>((resolve, reject) => {
           if (!this.ctx || !this.masterGain) return resolve();
           const el = new Audio();
           el.crossOrigin = 'anonymous';
           el.preload = 'auto';
-          el.src = stemUrls[stemId] ?? '';
+          el.src = stemUrls[baseId] ?? '';
           el.playbackRate = this.tempoRate;
           this.setPreservesPitch(el);
 
           const src = this.ctx.createMediaElementSource(el);
-          const gain = this.ctx.createGain();
-          gain.gain.value = this.enabled[stemId] ? this.volumes[stemId] : 0;
-          src.connect(gain);
-          gain.connect(this.masterGain);
-
-          this.elements[stemId] = el;
-          this.gains[stemId] = gain;
+          this.wireSubBands(baseId, src);
+          this.elements[baseId] = el;
 
           const onReady = () => {
             window.clearTimeout(fallbackTimer);
@@ -232,7 +345,7 @@ export class StemPlayer {
             el.removeEventListener('loadedmetadata', onReady);
             el.removeEventListener('canplay', onReady);
             el.removeEventListener('error', onErr);
-            reject(new Error(`Failed to load ${stemId} stem`));
+            reject(new Error(`Failed to load ${baseId} stem`));
           };
           const fallbackTimer = window.setTimeout(onReady, 5000);
           el.addEventListener('loadedmetadata', onReady);
@@ -255,7 +368,8 @@ export class StemPlayer {
     if (this.ctx.state === 'suspended') {
       await this.ctx.resume();
     }
-    const lead = this.singleElement ?? this.elements.drums ?? this.elements.piano;
+    const lead =
+      this.singleElement ?? this.elements.drums ?? this.elements.piano;
     const targetTime = lead?.currentTime ?? 0;
 
     if (this.singleElement) {
@@ -403,7 +517,8 @@ export class StemPlayer {
   private startTick(): void {
     this.stopTick();
     const tick = () => {
-      const lead = this.singleElement ?? this.elements.drums ?? this.elements.piano;
+      const lead =
+        this.singleElement ?? this.elements.drums ?? this.elements.piano;
       if (lead && !lead.paused) {
         if (
           this.loopEnabled &&
@@ -412,7 +527,6 @@ export class StemPlayer {
         ) {
           this.seek(this.loopStartSec);
         } else {
-          // Keep all stems tightly synced within 40ms
           const t = lead.currentTime;
           Object.values(this.elements).forEach((el) => {
             if (el && el !== lead && Math.abs(el.currentTime - t) > 0.04) {

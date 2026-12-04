@@ -4,8 +4,8 @@ type: architecture
 title: "AI 6-Stem Instrumental Separation & Synchronized Multi-Stem Mixer"
 domain: architecture
 status: approved
-version: "2.0"
-rule: "Use a FastAPI + Demucs (htdemucs_6s) backend at /music/api/ to separate uploaded MP3s into 6 real stems, caching results by SHA-256 hash and streaming only the 5 instrumental stems (piano, guitar, other, bass, drums) to a synchronized Web Audio StemPlayer with per-instrument On/Off, 0-150% volume control, and pitch-preserved tempo."
+version: "2.1"
+rule: "Use a FastAPI + Demucs (htdemucs_6s) backend at /music/api/ to separate uploaded MP3/MPEG files into 6 real stems, caching results by SHA-256 hash and streaming the 5 instrumental stems (piano, guitar, other, bass, drums) into a synchronized Web Audio StemPlayer that splits them via real-time BiquadFilterNode crossovers into 10 individually controllable sounds (Piano & Keys, Rhythm/Acoustic Guitar, Lead/Electric Guitar, Warm Pads & Low Strings, Orchestral Strings & Brass, Synth Shimmer & Bells, Bass Guitar, Kick Drum, Snare & Toms, Hi-Hats & Cymbals) plus optional Lead Melody synthesis."
 do:
   - "Exclude the separated vocals stem from instrumental karaoke playback so singing vocals are 100% removed."
   - "Keep all 5 instrumental HTMLAudioElement stems synchronized within 40ms across play, pause, seek, loop, and tempo changes."
