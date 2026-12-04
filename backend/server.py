@@ -9,10 +9,17 @@ import time
 from pathlib import Path
 from typing import Dict, List
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
+from db import (
+    delete_saved_mix,
+    init_db,
+    insert_saved_mix,
+    list_saved_mixes,
+    upsert_song,
+)
 from piano_melody import (
     VALID_LEAD_INSTRUMENTS,
     detect_song_sections,
@@ -27,6 +34,7 @@ VENV_DEMUCS = BASE_DIR / ".venv" / "bin" / "demucs"
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 STEMS_DIR.mkdir(parents=True, exist_ok=True)
+init_db()
 
 app = FastAPI(title="Elroi Music AI Stem Separator")
 app.add_middleware(
@@ -68,6 +76,7 @@ def save_job_meta(job_id: str, filename: str) -> None:
         mpath = meta_path_for(job_id)
         mpath.parent.mkdir(parents=True, exist_ok=True)
         mpath.write_text(json.dumps({"job_id": job_id, "filename": filename}))
+        upsert_song(job_id, filename)
     except Exception:
         pass
 
@@ -178,6 +187,25 @@ def queue_worker() -> None:
 
 
 threading.Thread(target=queue_worker, daemon=True).start()
+
+
+@app.get("/saved-mixes")
+def api_list_saved_mixes():
+    return {"items": list_saved_mixes()}
+
+
+@app.post("/saved-mixes")
+def api_save_mix(payload: dict = Body(...)):
+    if not payload.get("id") or not payload.get("jobId"):
+        raise HTTPException(status_code=400, detail="Missing id or jobId")
+    saved = insert_saved_mix(payload)
+    return {"ok": True, "item": saved}
+
+
+@app.delete("/saved-mixes/{mix_id}")
+def api_delete_saved_mix(mix_id: str):
+    deleted = delete_saved_mix(mix_id)
+    return {"ok": True, "deleted": deleted}
 
 
 @app.get("/health")

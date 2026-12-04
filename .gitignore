@@ -5,6 +5,7 @@ dist/
 backend/.venv/
 backend/uploads/
 backend/stems/
+backend/elroi_music.db
 backend/__pycache__/
 *.pyc
 .DS_Store

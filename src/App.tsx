@@ -72,6 +72,8 @@ interface SavedKaraokeMix {
   tempoRate: number;
   stemEnabled: Record<RealStemId, boolean>;
   stemVolumes: Record<RealStemId, number>;
+  leadInstrument?: LeadInstrumentId;
+  hasLeadMelody?: boolean;
   versions: Mp3VersionSegment[];
   createdAt: string;
 }
@@ -248,8 +250,28 @@ export default function App() {
     }
   };
 
+  const refreshSavedMixesFromDb = async () => {
+    try {
+      const res = await fetch('/music/api/saved-mixes', { cache: 'no-store' });
+      if (res.ok) {
+        const data = (await res.json()) as { items: SavedKaraokeMix[] };
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          setSavedKaraoke(data.items);
+          try {
+            localStorage.setItem(SAVED_KARAOKE_KEY, JSON.stringify(data.items));
+          } catch {
+            // ignore
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     void refreshQueue();
+    void refreshSavedMixesFromDb();
     const u1 = stemPlayer.subscribe(setStemStatus);
     const u2 = worshipEngine.subscribe(setEngineStatus);
     return () => {
@@ -639,7 +661,7 @@ export default function App() {
     }
   };
 
-  const handleSaveKaraokeMix = () => {
+  const handleSaveKaraokeMix = async () => {
     if (!currentJobId) return;
     const name =
       karaokeNameInput.trim() ||
@@ -654,6 +676,8 @@ export default function App() {
       tempoRate: stemStatus.tempoRate,
       stemEnabled,
       stemVolumes,
+      leadInstrument: selectedLeadInst,
+      hasLeadMelody,
       versions: mp3Versions,
       createdAt: new Date().toLocaleTimeString([], {
         hour: '2-digit',
@@ -667,6 +691,15 @@ export default function App() {
     } catch {
       // ignore
     }
+    try {
+      await fetch('/music/api/saved-mixes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item),
+      });
+    } catch {
+      // ignore
+    }
   };
 
   const handleReplaySavedKaraoke = async (item: SavedKaraokeMix) => {
@@ -677,21 +710,37 @@ export default function App() {
     setMp3KeyLabel(item.keyLabel);
     setMp3Versions(item.versions);
     setActiveVersionId(item.versions[0]?.id ?? 'full-song');
-    setStemEnabled(item.stemEnabled);
-    setStemVolumes(item.stemVolumes);
+    const mergedEnabled = { ...stemEnabled, ...item.stemEnabled };
+    const mergedVolumes = { ...stemVolumes, ...item.stemVolumes };
+    setStemEnabled(mergedEnabled);
+    setStemVolumes(mergedVolumes);
     stemPlayer.setTempoRate(item.tempoRate);
-    (Object.keys(item.stemEnabled) as RealStemId[]).forEach((id) => {
-      stemPlayer.setStemEnabled(id, item.stemEnabled[id]);
-      stemPlayer.setStemVolume(id, item.stemVolumes[id]);
+    (Object.keys(mergedEnabled) as RealStemId[]).forEach((id) => {
+      stemPlayer.setStemEnabled(id, mergedEnabled[id]);
+      stemPlayer.setStemVolume(id, mergedVolumes[id]);
     });
-    await loadJobStemsAndPlay(item.jobId);
+    if (item.leadInstrument) {
+      setSelectedLeadInst(item.leadInstrument);
+    }
+    await loadJobStemsAndPlay(
+      item.jobId,
+      item.name,
+      item.hasLeadMelody ? item.leadInstrument : undefined
+    );
   };
 
-  const handleDeleteSavedKaraoke = (id: string) => {
+  const handleDeleteSavedKaraoke = async (id: string) => {
     const next = savedKaraoke.filter((x) => x.id !== id);
     setSavedKaraoke(next);
     try {
       localStorage.setItem(SAVED_KARAOKE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    try {
+      await fetch(`/music/api/saved-mixes/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
     } catch {
       // ignore
     }

@@ -9,7 +9,7 @@ rule: "Use a FastAPI + Demucs (htdemucs_6s) backend at /music/api/ to separate u
 do:
   - "Exclude the separated vocals stem from instrumental karaoke playback so singing vocals are 100% removed."
   - "Keep all 5 instrumental HTMLAudioElement stems synchronized within 40ms across play, pause, seek, loop, and tempo changes."
-  - "Cache separated stems by SHA-256 content hash for instant replay."
+  - "Cache separated stems by SHA-256 content hash and persist songs and saved mixes in the local SQLite JSON document database (backend/elroi_music.db)."
 dont:
   - "Do not serve or play the vocals stem in Instrumental Karaoke mode."
   - "Do not route dry mic input directly to AudioContext.destination."
