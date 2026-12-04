@@ -1095,7 +1095,7 @@ export default function App() {
                 />
                 Control Each Real Instrument (Vocals Removed by AI)
               </h2>
-              <div className="mixer-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+              <div className="mixer-grid-2">
                 {REAL_STEM_META.map((stem) => {
                   const isOn = stemEnabled[stem.id];
                   const vol = stemVolumes[stem.id];

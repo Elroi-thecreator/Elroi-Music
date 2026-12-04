@@ -22,15 +22,25 @@ body {
   background: radial-gradient(circle at top center, #17203a 0%, var(--bg) 55%);
   color: var(--text);
   min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .app-shell {
   max-width: 1020px;
   margin: 0 auto;
-  padding: 24px 18px 48px;
+  padding: 20px 14px 48px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.card,
+.saved-meta,
+.style-card,
+.inst-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .header {
@@ -151,6 +161,7 @@ body {
 
 .transport-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 12px;
 }
@@ -353,6 +364,8 @@ body {
 
 input[type='range'] {
   width: 100%;
+  min-height: 28px;
+  cursor: pointer;
   accent-color: var(--accent);
 }
 
@@ -513,15 +526,49 @@ input[type='range'] {
   gap: 10px;
 }
 
+.mixer-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
 @media (max-width: 820px) {
   .mixer-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-width: 520px) {
-  .mixer-grid {
+@media (max-width: 560px) {
+  .mixer-grid,
+  .mixer-grid-2,
+  .style-grid {
     grid-template-columns: 1fr;
+  }
+
+  .chord-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .mode-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mode-tab {
+    text-align: center;
+    padding: 10px 8px;
+    font-size: 0.84rem;
+  }
+
+  .card {
+    padding: 15px;
+    border-radius: 14px;
+  }
+
+  .listen-btn {
+    font-size: 0.95rem;
+    padding: 14px 16px;
   }
 }
 
